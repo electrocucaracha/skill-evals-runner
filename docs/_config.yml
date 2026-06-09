@@ -1,0 +1,4 @@
+title: SKILL Evals runner
+description: MCP server that validates agent skills by running their evaluation suites.
+remote_theme: just-the-docs/just-the-docs
+enable_copy_code_button: true

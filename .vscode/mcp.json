@@ -1,0 +1,8 @@
+{
+  "servers": {
+    "skill-tests-runner": {
+      "command": "go",
+      "args": ["run", "./cmd/skill-tests-runner/", "serve"]
+    }
+  }
+}
