@@ -7,3 +7,5 @@ skill-tests-runner
 
 # macOS
 .DS_Store
+
+*.dic
