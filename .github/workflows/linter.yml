@@ -63,8 +63,6 @@ jobs:
           VALIDATE_GO_MODULES: false
           VALIDATE_GO: false
           VALIDATE_BIOME_FORMAT: false
-          VALIDATE_PRE_COMMIT: false
-          VALIDATE_SPELL_CODESPELL: false
           SAVE_SUPER_LINTER_OUTPUT: true
           DEFAULT_BRANCH: ${{ github.head_ref || github.ref_name }}
       - uses: GrantBirki/git-diff-action@b27608d18e6dd9b31b46ede56a93e045d3881a28 # 3.0.0

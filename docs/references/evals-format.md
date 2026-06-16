@@ -13,7 +13,7 @@ inside its skill directory.
 
 `run_skill_evals` resolves the file by joining `skill_path` with `evals/evals.json`:
 
-```
+```text
 skill-directory/
 ├── SKILL.md          # optional — forwarded as system prompt during sampling
 └── evals/

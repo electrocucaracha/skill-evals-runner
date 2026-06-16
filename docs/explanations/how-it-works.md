@@ -21,9 +21,9 @@ The client's LLM executes the prompt and returns a response,
 which the server collects alongside the expected output and assertions
 so you can grade the results.
 
-```
+```text
 ┌──────────────────────────────────────────────┐
-│  MCP host  (e.g. Claude Desktop, VS Code)    │
+│  MCP host  (e.g. Claude Desktop, Visual Studio Code)    │
 │                                              │
 │  ┌─────────────────┐    sampling/            │
 │  │  skill-tests-   │◄───createMessage────►  LLM
@@ -39,7 +39,7 @@ so you can grade the results.
 ```
 
 The server communicates over stdio using the MCP stdio transport.
-The MCP host (VS Code, Claude Desktop) manages the process lifecycle
+The MCP host (Visual Studio Code, Claude Desktop) manages the process lifecycle
 and proxies sampling requests to its own LLM backend.
 
 ## Evaluation flow

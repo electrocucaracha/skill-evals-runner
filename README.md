@@ -11,7 +11,6 @@
 [![Scc Code Badge](https://sloc.xyz/github/electrocucaracha/skill-evals-runner?category=code)](https://github.com/boyter/scc/)
 [![Scc COCOMO Badge](https://sloc.xyz/github/electrocucaracha/skill-evals-runner?category=cocomo)](https://github.com/boyter/scc/)
 
-
 An MCP server that validates agent skills by running their evaluation suites.
 
 ## What problem does it solve?

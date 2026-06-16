@@ -223,12 +223,14 @@ var _ = Describe("ExecWithSession", func() {
 
 			sess := &mockSession{err: errors.New("sampling unavailable")}
 
+			// jscpd:ignore-start
 			out, err := runner.ExecWithSession(log, sess, ctx, runner.Input{SkillPath: skillDir})
 
 			Expect(err).NotTo(HaveOccurred())
 			Expect(out.Total).To(Equal(1))
 			Expect(out.Succeeded).To(Equal(0))
 			Expect(out.Failed).To(Equal(1))
+			// jscpd:ignore-end
 			Expect(out.Results[0].Error).To(ContainSubstring("sampling unavailable"))
 		})
 	})

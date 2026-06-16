@@ -15,7 +15,7 @@ Claude Desktop, or the MCP Inspector.
 - `skill-tests-runner` binary built and available on your filesystem —
   see [Your first skill evaluation](../tutorials/) if you have not built it yet
 - One of:
-  - VS Code with the GitHub Copilot extension (recommended)
+  - Visual Studio Code with the GitHub Copilot extension (recommended)
   - [Claude Desktop](https://claude.ai/download)
   - Node.js 18+ (for MCP Inspector)
 
@@ -31,7 +31,7 @@ make build
 
 The binary is written to `./skill-tests-runner`.
 
-## Connect to VS Code
+## Connect to Visual Studio Code
 
 Add the server to `.vscode/mcp.json` in your workspace:
 
@@ -47,7 +47,7 @@ Add the server to `.vscode/mcp.json` in your workspace:
 ```
 
 Save the file.
-VS Code registers the server and exposes `run_skill_evals` in Copilot Chat.
+Visual Studio Code registers the server and exposes `run_skill_evals` in Copilot Chat.
 
 {: .note }
 You can also run directly from source without building first:

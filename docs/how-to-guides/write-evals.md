@@ -103,7 +103,7 @@ causing the eval to fail with a `400` error rather than a model response.
 Run `run_skill_evals` once with your skill path
 to confirm the file parses and at least one sampling request succeeds:
 
-```
+```text
 Use run_skill_evals with skill_path set to /path/to/my-skill
 ```
 

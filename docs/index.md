@@ -9,7 +9,7 @@ SKILL Evals runner is an [MCP](https://modelcontextprotocol.io) server
 that validates agent skills by executing their evaluation suites.
 
 Connect it to any MCP host that supports sampling —
-Claude Desktop, VS Code with Copilot, or the MCP Inspector —
+Claude Desktop, Visual Studio Code with Copilot, or the MCP Inspector —
 and call the `run_skill_evals` tool with a path to a skill directory.
 The server reads each entry in `evals/evals.json`,
 issues a `sampling/createMessage` request to the connected LLM,

@@ -16,6 +16,7 @@ on:
     tags:
       - "v*"
   pull_request:
+permissions: read-all
 jobs:
   changes:
     name: Analyze changes and filter paths

@@ -7,7 +7,7 @@ has_children: false
 # Your first skill evaluation
 
 In this tutorial you will build `skill-tests-runner`,
-connect it to VS Code with Copilot,
+connect it to Visual Studio Code with Copilot,
 create a minimal skill with one eval entry,
 and call `run_skill_evals` to see a structured result.
 
@@ -24,7 +24,7 @@ This tutorial takes about 15 minutes.
 You need:
 
 - Go 1.23 or later — verify with `go version`
-- [VS Code](https://code.visualstudio.com) with the
+- [Visual Studio Code](https://code.visualstudio.com) with the
   [GitHub Copilot](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot)
   extension enabled and signed in
 - Git
@@ -54,9 +54,9 @@ Verify it starts correctly:
 The output lists the `serve` subcommand,
 which starts the MCP server on stdio and waits for an MCP host to connect.
 
-## Step 2 — Connect the server to VS Code
+## Step 2 — Connect the server to Visual Studio Code
 
-In your VS Code workspace,
+In your Visual Studio Code workspace,
 create `.vscode/mcp.json` (or open it if it already exists)
 and add the following entry:
 
@@ -74,7 +74,7 @@ and add the following entry:
 Replace `/path/to/skill-tests-runner` with the absolute path to the directory you cloned.
 
 Save the file.
-VS Code detects the change and registers the server with Copilot Chat.
+Visual Studio Code detects the change and registers the server with Copilot Chat.
 You can confirm it is active by opening Copilot Chat
 and checking that `run_skill_evals` appears in the available tools.
 
@@ -122,11 +122,11 @@ They exist so you can grade the response after the run.
 
 ## Step 4 — Run your first evaluation
 
-Open Copilot Chat in VS Code (`Ctrl+Shift+I` / `Cmd+Shift+I`).
+Open Copilot Chat in Visual Studio Code (`Ctrl+Shift+I` / `Cmd+Shift+I`).
 
 Ask Copilot to run the evaluation:
 
-```
+```text
 Use run_skill_evals to evaluate the skill at /tmp/my-first-skill
 ```
 

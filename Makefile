@@ -17,12 +17,10 @@ lint:
 	sudo -E $(DOCKER_CMD) run --rm -v $$(pwd):/tmp/lint \
 	-e RUN_LOCAL=true \
 	-e LINTER_RULES_PATH=/ \
-	-e KUBERNETES_KUBECONFORM_OPTIONS='-ignore-missing-schemas' \
 	-e VALIDATE_GO_MODULES=false \
 	-e VALIDATE_GO=false \
 	-e VALIDATE_BIOME_FORMAT=false \
-	-e VALIDATE_PRE_COMMIT=false \
-	-e VALIDATE_SPELL_CODESPELL=false \
+	-e DEFAULT_BRANCH=main \
 	ghcr.io/super-linter/super-linter
 
 .PHONY: fmt

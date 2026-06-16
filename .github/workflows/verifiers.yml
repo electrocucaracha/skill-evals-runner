@@ -138,6 +138,7 @@ jobs:
             }
           # jscpd:ignore-end
           agent: janitor
+          # yamllint disable rule:line-length
           prompt: |-
             Reduce technical debt and submit a Pull Request with the improvements.
 
@@ -155,3 +156,4 @@ jobs:
                  --base main \
                  --head tech-debt-reduction
                - Keep the diff focused and reviewable.
+          # yamllint enable rule:line-length
