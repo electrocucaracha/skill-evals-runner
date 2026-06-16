@@ -279,7 +279,7 @@ var _ = Describe("RunEval", func() {
 				},
 			}
 
-			result := runner.RunEval(ctx, sess, eval, "system prompt", "/skill")
+			result := runner.RunEval(ctx, sess, eval, "system prompt", "/skill", nil, nil)
 
 			Expect(result.ID).To(Equal(42))
 			Expect(result.Prompt).To(Equal("Hello"))
@@ -297,7 +297,7 @@ var _ = Describe("RunEval", func() {
 			eval := evals.Eval{ID: 1, Prompt: "ping"}
 			sess := &mockSession{err: errors.New("connection refused")}
 
-			result := runner.RunEval(ctx, sess, eval, "", "/skill")
+			result := runner.RunEval(ctx, sess, eval, "", "/skill", nil, nil)
 
 			Expect(result.Error).To(ContainSubstring("connection refused"))
 			Expect(result.Response).To(BeEmpty())
@@ -314,7 +314,7 @@ var _ = Describe("RunEval", func() {
 				},
 			}
 
-			result := runner.RunEval(ctx, sess, eval, "", "/skill")
+			result := runner.RunEval(ctx, sess, eval, "", "/skill", nil, nil)
 
 			Expect(result.Response).To(BeEmpty())
 			Expect(result.Error).To(BeEmpty())

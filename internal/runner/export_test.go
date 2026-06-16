@@ -15,6 +15,7 @@ var (
 	BuildUserMessage = buildUserMessage
 	ReadSkillMD      = readSkillMD
 	RunEval          = runEval
+	LoadPlugins      = loadPlugins
 )
 
 // ExecWithSession creates a handler backed by log and calls execute directly,
@@ -31,3 +32,5 @@ func ExecWithSession(log *zap.Logger, session MessageCreator, ctx context.Contex
 // surfaces immediately as a test compilation error.
 var _ func(evals.Eval, string) string = buildUserMessage
 var _ func(string) string = readSkillMD
+var _ func(context.Context, MessageCreator, evals.Eval, string, string, []BeforeEachPlugin, []AfterEachPlugin) EvalResult = runEval
+var _ func(PluginConfig) (loadedPlugins, error) = loadPlugins

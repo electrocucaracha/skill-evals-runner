@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"plugin"
 	"strings"
 
 	"github.com/electrocucaracha/skill-tests-runner/internal/evals"
@@ -15,12 +16,59 @@ import (
 	"go.uber.org/zap"
 )
 
+// BeforeAllPlugin is executed once before any eval in the suite runs.
+// The plugin receives the skill name for context.
+// Returning a non-nil error aborts the entire suite.
+type BeforeAllPlugin interface {
+	BeforeAll(ctx context.Context, skillName string) error
+}
+
+// BeforeEachPlugin is executed before every individual eval's sampling request.
+// It may mutate params (e.g. inject metadata or adjust model preferences).
+// Returning a non-nil error aborts that eval and skips AfterEachPlugin hooks.
+type BeforeEachPlugin interface {
+	BeforeEach(ctx context.Context, eval evals.Eval, params *mcp.CreateMessageParams) error
+}
+
+// AfterEachPlugin is executed after every individual eval's sampling request,
+// regardless of whether the model call succeeded.  result.Error is already
+// populated when the call failed.  Returning a non-nil error overwrites
+// result.Error.
+type AfterEachPlugin interface {
+	AfterEach(ctx context.Context, eval evals.Eval, result *EvalResult) error
+}
+
+// AfterAllPlugin is executed once after all evals in the suite have run.
+// It receives a pointer to the aggregated Output so it may annotate results.
+// Returning a non-nil error is propagated to the caller.
+type AfterAllPlugin interface {
+	AfterAll(ctx context.Context, out *Output) error
+}
+
+// PluginConfig groups the four plugin lifecycle lists.  Each entry is an
+// absolute or relative path to a compiled Go plugin .so file that exports a
+// package-level "Plugin" symbol implementing the corresponding interface.
+type PluginConfig struct {
+	// BeforeAll plugins run once before the first eval executes.
+	BeforeAll []string `json:"before_all,omitempty" jsonschema:"Paths to .so plugins invoked once before all evals"`
+	// BeforeEach plugins run before every eval's sampling request.
+	BeforeEach []string `json:"before_each,omitempty" jsonschema:"Paths to .so plugins invoked before each eval"`
+	// AfterEach plugins run after every eval's sampling request.
+	AfterEach []string `json:"after_each,omitempty" jsonschema:"Paths to .so plugins invoked after each eval"`
+	// AfterAll plugins run once after the last eval completes.
+	AfterAll []string `json:"after_all,omitempty" jsonschema:"Paths to .so plugins invoked once after all evals"`
+}
+
 // Input holds the parameters accepted by the run_skill_evals tool.
 type Input struct {
 	// SkillPath is the absolute or relative path to the skill directory.
 	// The directory must contain an evals/evals.json file and, optionally,
 	// a SKILL.md that is used as the system prompt during sampling.
 	SkillPath string `json:"skill_path" jsonschema:"The path to the skill directory containing evals/evals.json"`
+
+	// Plugins optionally configures Go plugin hooks for the four lifecycle
+	// phases: BeforeAll, BeforeEach, AfterEach, and AfterAll.
+	Plugins PluginConfig `json:"plugins,omitempty" jsonschema:"Optional plugin hooks for the four eval lifecycle phases"`
 }
 
 // EvalResult holds the outcome of a single eval run.
@@ -86,6 +134,11 @@ func (h *handler) execute(ctx context.Context, session MessageCreator, in Input)
 		return nil, Output{}, fmt.Errorf("resolving skill path: %w", err)
 	}
 
+	plugs, err := loadPlugins(in.Plugins)
+	if err != nil {
+		return nil, Output{}, fmt.Errorf("loading plugins: %w", err)
+	}
+
 	h.log.Info("loading evals", zap.String("skill_path", skillPath))
 
 	evalsFile, err := evals.Load(skillPath)
@@ -98,13 +151,19 @@ func (h *handler) execute(ctx context.Context, session MessageCreator, in Input)
 		zap.Int("count", len(evalsFile.Evals)),
 	)
 
+	for _, p := range plugs.beforeAll {
+		if err := p.BeforeAll(ctx, evalsFile.SkillName); err != nil {
+			return nil, Output{}, fmt.Errorf("plugin BeforeAll: %w", err)
+		}
+	}
+
 	systemPrompt := readSkillMD(skillPath)
 
 	results := make([]EvalResult, 0, len(evalsFile.Evals))
 	succeeded, failed := 0, 0
 
 	for _, eval := range evalsFile.Evals {
-		result := runEval(ctx, session, eval, systemPrompt, skillPath)
+		result := runEval(ctx, session, eval, systemPrompt, skillPath, plugs.beforeEach, plugs.afterEach)
 		if result.Error != "" {
 			failed++
 			h.log.Warn("eval failed",
@@ -137,6 +196,12 @@ func (h *handler) execute(ctx context.Context, session MessageCreator, in Input)
 		Failed:    failed,
 	}
 
+	for _, p := range plugs.afterAll {
+		if err := p.AfterAll(ctx, &out); err != nil {
+			return nil, out, fmt.Errorf("plugin AfterAll: %w", err)
+		}
+	}
+
 	return nil, out, nil
 }
 
@@ -151,6 +216,66 @@ func readSkillMD(skillPath string) string {
 	return string(data)
 }
 
+// loadedPlugins holds the four lifecycle slices produced by loadPlugins.
+type loadedPlugins struct {
+	beforeAll  []BeforeAllPlugin
+	beforeEach []BeforeEachPlugin
+	afterEach  []AfterEachPlugin
+	afterAll   []AfterAllPlugin
+}
+
+// loadPluginGroup opens each .so path in paths, asserts the exported "Plugin"
+// symbol to T, and returns the typed slice.  typeName is used only in error messages.
+func loadPluginGroup[T any](paths []string, typeName string) ([]T, error) {
+	result := make([]T, 0, len(paths))
+
+	for _, p := range paths {
+		plug, err := plugin.Open(p)
+		if err != nil {
+			return nil, fmt.Errorf("opening plugin %s: %w", p, err)
+		}
+
+		sym, err := plug.Lookup("Plugin")
+		if err != nil {
+			return nil, fmt.Errorf("plugin %s: missing exported 'Plugin' symbol: %w", p, err)
+		}
+
+		ep, ok := sym.(T)
+		if !ok {
+			return nil, fmt.Errorf("plugin %s: 'Plugin' symbol does not implement %s", p, typeName)
+		}
+
+		result = append(result, ep)
+	}
+
+	return result, nil
+}
+
+// loadPlugins loads all four plugin lifecycle groups from cfg.
+// Groups with no paths produce a nil slice and are silently skipped.
+func loadPlugins(cfg PluginConfig) (loadedPlugins, error) {
+	var plugs loadedPlugins
+	var err error
+
+	if plugs.beforeAll, err = loadPluginGroup[BeforeAllPlugin](cfg.BeforeAll, "BeforeAllPlugin"); err != nil {
+		return loadedPlugins{}, err
+	}
+
+	if plugs.beforeEach, err = loadPluginGroup[BeforeEachPlugin](cfg.BeforeEach, "BeforeEachPlugin"); err != nil {
+		return loadedPlugins{}, err
+	}
+
+	if plugs.afterEach, err = loadPluginGroup[AfterEachPlugin](cfg.AfterEach, "AfterEachPlugin"); err != nil {
+		return loadedPlugins{}, err
+	}
+
+	if plugs.afterAll, err = loadPluginGroup[AfterAllPlugin](cfg.AfterAll, "AfterAllPlugin"); err != nil {
+		return loadedPlugins{}, err
+	}
+
+	return plugs, nil
+}
+
 // runEval issues one sampling/createMessage request for the given eval and
 // returns the result. Any sampling error is captured in EvalResult.Error so
 // that a single failure does not abort the remaining evals.
@@ -159,6 +284,8 @@ func runEval(
 	session MessageCreator,
 	eval evals.Eval,
 	systemPrompt, skillPath string,
+	beforeEach []BeforeEachPlugin,
+	afterEach []AfterEachPlugin,
 ) EvalResult {
 	result := EvalResult{
 		ID:             eval.ID,
@@ -183,17 +310,29 @@ func runEval(
 		},
 	}
 
+	for _, p := range beforeEach {
+		if err := p.BeforeEach(ctx, eval, params); err != nil {
+			result.Error = fmt.Sprintf("plugin BeforeEach: %s", err)
+			return result
+		}
+	}
+
 	resp, err := session.CreateMessage(ctx, params)
 	if err != nil {
 		result.Error = err.Error()
-		return result
+	} else {
+		result.Model = resp.Model
+		result.StopReason = resp.StopReason
+
+		if tc, ok := resp.Content.(*mcp.TextContent); ok {
+			result.Response = tc.Text
+		}
 	}
 
-	result.Model = resp.Model
-	result.StopReason = resp.StopReason
-
-	if tc, ok := resp.Content.(*mcp.TextContent); ok {
-		result.Response = tc.Text
+	for _, p := range afterEach {
+		if err := p.AfterEach(ctx, eval, &result); err != nil {
+			result.Error = fmt.Sprintf("plugin AfterEach: %s", err)
+		}
 	}
 
 	return result
