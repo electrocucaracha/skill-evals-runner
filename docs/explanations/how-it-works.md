@@ -86,8 +86,56 @@ in the same context a real user would invoke it.
 Without this, the LLM evaluates the prompt in a blank context,
 which can produce results that diverge from real-world skill behaviour.
 
+## Plugin lifecycle
+
+The evaluation loop supports four lifecycle hooks
+that let you run custom Go code at well-defined points in the suite.
+
+```text
+BeforeAll
+│
+├─ for each eval:
+│   BeforeEach → CreateMessage → AfterEach
+│
+AfterAll
+```
+
+Each hook group is a separate Go interface.
+You provide compiled `.so` plugin files;
+the runner loads them with `plugin.Open` and calls the exported `Plugin` symbol.
+
+**Why four separate interfaces instead of one?**
+
+A single monolithic interface would require every plugin to implement all four methods,
+even when only one is needed.
+With separate interfaces,
+a plugin that only wants to log suite results implements only `AfterAllPlugin`.
+The Go type system enforces the contract at load time rather than at call time,
+so a wrong implementation is caught before any eval runs.
+
+**Why `.so` plugins instead of a scripting hook or subprocess?**
+
+Plugins share the same process as the runner,
+which means they have direct access to the `mcp.CreateMessageParams` struct
+and can mutate it in place before the sampling call.
+An out-of-process hook would require serialisation of those types,
+which adds latency and loses the ability to intercept the request at the struct level.
+
+**How errors propagate**
+
+The four lifecycle groups have different failure semantics by design:
+
+- `BeforeAll` errors abort the suite —
+  if suite-level setup fails, running evals would produce meaningless results.
+- `BeforeEach` and `AfterEach` errors are scoped to the current eval —
+  one broken plugin does not stop the rest of the suite from running.
+- `AfterAll` errors are returned to the caller alongside the assembled output —
+  the caller receives the results even if the post-processing step fails.
+
 ## Related
 
 - [`run_skill_evals` reference](../references/tool.md) — input, output, error behaviour
+- [Plugin interface reference](../references/plugins.md) — interface signatures and build requirements
 - [`evals.json` format](../references/evals-format.md) — file schema
+- [Use plugins to extend eval runs](../how-to-guides/use-plugins.md) — step-by-step guide
 - [Your first skill evaluation](../tutorials/) — hands-on walkthrough

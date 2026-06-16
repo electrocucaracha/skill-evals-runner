@@ -13,6 +13,40 @@ Validates an agent skill by running each entry in its `evals/evals.json` file.
 | Parameter    | Type     | Required | Description                                                                     |
 | ------------ | -------- | -------- | ------------------------------------------------------------------------------- |
 | `skill_path` | `string` | yes      | Absolute or relative path to the skill directory containing `evals/evals.json`. |
+| `plugins`    | `object` | no       | Lifecycle plugin hooks. See [plugins](#plugins) below.                          |
+
+### plugins
+
+Groups plugin `.so` paths into four lifecycle lists.
+Omit any list to skip that lifecycle group.
+
+| Field         | Type       | Required | Description                                                        |
+| ------------- | ---------- | -------- | ------------------------------------------------------------------ |
+| `before_all`  | `[]string` | no       | Paths to `.so` files invoked once before the first eval runs.      |
+| `before_each` | `[]string` | no       | Paths to `.so` files invoked before every eval's sampling request. |
+| `after_each`  | `[]string` | no       | Paths to `.so` files invoked after every eval's sampling request.  |
+| `after_all`   | `[]string` | no       | Paths to `.so` files invoked once after the last eval completes.   |
+
+Each path must point to a compiled Go plugin shared library (`.so`).
+The library must export a package-level variable named `Plugin`
+that implements the interface corresponding to its lifecycle group —
+see [Plugin interface reference](plugins.md).
+
+Plugins within a list run in the order they appear.
+
+**Example with all four groups:**
+
+```json
+{
+  "skill_path": "/path/to/my-skill",
+  "plugins": {
+    "before_all": ["/path/to/setup.so"],
+    "before_each": ["/path/to/inject_headers.so"],
+    "after_each": ["/path/to/assert_format.so"],
+    "after_all": ["/path/to/report.so"]
+  }
+}
+```
 
 ## Output
 
@@ -65,6 +99,18 @@ A sampling failure on one eval does not abort the run.
 The `error` field on that result captures the failure reason,
 and the remaining evals execute normally.
 `failed` is incremented for every result that carries a non-empty `error`.
+
+Plugin errors follow different rules depending on the lifecycle group:
+
+| Lifecycle group | Error effect                                                                                       |
+| --------------- | -------------------------------------------------------------------------------------------------- |
+| `before_all`    | Aborts the entire suite; no evals run and the tool returns an error.                               |
+| `before_each`   | Aborts the current eval and records the error in `results[].error`; remaining evals continue.      |
+| `after_each`    | Records the error in `results[].error`; remaining evals continue.                                  |
+| `after_all`     | The tool returns an error after the Output is assembled; results are still returned to the caller. |
+
+Plugin load errors (missing `.so` file, missing `Plugin` symbol, wrong interface)
+abort the entire suite before any eval runs.
 
 ## Related
 
