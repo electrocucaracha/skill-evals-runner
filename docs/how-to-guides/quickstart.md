@@ -40,7 +40,7 @@ Add the server to `.vscode/mcp.json` in your workspace:
   "servers": {
     "skill-tests-runner": {
       "command": "/absolute/path/to/skill-tests-runner",
-      "args": ["serve"]
+      "args": ["serve", "--config", "/absolute/path/to/config.toml"]
     }
   }
 }
@@ -48,6 +48,10 @@ Add the server to `.vscode/mcp.json` in your workspace:
 
 Save the file.
 Visual Studio Code registers the server and exposes `run_skill_evals` in Copilot Chat.
+
+{: .note }
+Pass `--config /path/to/config.toml` in `args` to load plugin hooks at startup.
+See [Use plugins](use-plugins.md) for the TOML configuration file format.
 
 {: .note }
 You can also run directly from source without building first:
@@ -83,7 +87,7 @@ Add the server under `mcpServers`:
   "mcpServers": {
     "skill-tests-runner": {
       "command": "/absolute/path/to/skill-tests-runner",
-      "args": ["serve"]
+      "args": ["serve", "--config", "/absolute/path/to/config.toml"]
     }
   }
 }
@@ -107,3 +111,4 @@ Select the `run_skill_evals` tool, fill in `skill_path`, and submit.
 
 - [Write eval entries](write-evals.md) — author an `evals/evals.json` for your skill
 - [`run_skill_evals` reference](../references/tool.md) — complete input and output schema
+- [Use plugins](use-plugins.md) — load plugin hooks at startup with `--config`

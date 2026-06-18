@@ -50,13 +50,13 @@ type AfterAllPlugin interface {
 // package-level "Plugin" symbol implementing the corresponding interface.
 type PluginConfig struct {
 	// BeforeAll plugins run once before the first eval executes.
-	BeforeAll []string `json:"before_all,omitempty" jsonschema:"Paths to .so plugins invoked once before all evals"`
+	BeforeAll []string `toml:"before_all" jsonschema:"Paths to .so plugins invoked once before all evals"`
 	// BeforeEach plugins run before every eval's sampling request.
-	BeforeEach []string `json:"before_each,omitempty" jsonschema:"Paths to .so plugins invoked before each eval"`
+	BeforeEach []string `toml:"before_each" jsonschema:"Paths to .so plugins invoked before each eval"`
 	// AfterEach plugins run after every eval's sampling request.
-	AfterEach []string `json:"after_each,omitempty" jsonschema:"Paths to .so plugins invoked after each eval"`
+	AfterEach []string `toml:"after_each" jsonschema:"Paths to .so plugins invoked after each eval"`
 	// AfterAll plugins run once after the last eval completes.
-	AfterAll []string `json:"after_all,omitempty" jsonschema:"Paths to .so plugins invoked once after all evals"`
+	AfterAll []string `toml:"after_all" jsonschema:"Paths to .so plugins invoked once after all evals"`
 }
 
 // Input holds the parameters accepted by the run_skill_evals tool.
@@ -65,10 +65,6 @@ type Input struct {
 	// The directory must contain an evals/evals.json file and, optionally,
 	// a SKILL.md that is used as the system prompt during sampling.
 	SkillPath string `json:"skill_path" jsonschema:"The path to the skill directory containing evals/evals.json"`
-
-	// Plugins optionally configures Go plugin hooks for the four lifecycle
-	// phases: BeforeAll, BeforeEach, AfterEach, and AfterAll.
-	Plugins PluginConfig `json:"plugins,omitempty" jsonschema:"Optional plugin hooks for the four eval lifecycle phases"`
 }
 
 // EvalResult holds the outcome of a single eval run.
@@ -101,13 +97,14 @@ type MessageCreator interface {
 
 // handler wraps a zap logger and implements the run_skill_evals MCP tool.
 type handler struct {
-	log *zap.Logger
+	log     *zap.Logger
+	plugins PluginConfig
 }
 
 // NewHandler returns an MCP tool handler function that uses log for structured
 // logging.  Pass the result directly to mcp.AddTool.
-func NewHandler(log *zap.Logger) func(context.Context, *mcp.CallToolRequest, Input) (*mcp.CallToolResult, Output, error) {
-	h := &handler{log: log}
+func NewHandler(log *zap.Logger, plugins PluginConfig) func(context.Context, *mcp.CallToolRequest, Input) (*mcp.CallToolResult, Output, error) {
+	h := &handler{log: log, plugins: plugins}
 
 	return h.runSkillEvals
 }
@@ -134,7 +131,7 @@ func (h *handler) execute(ctx context.Context, session MessageCreator, in Input)
 		return nil, Output{}, fmt.Errorf("resolving skill path: %w", err)
 	}
 
-	plugs, err := loadPlugins(in.Plugins)
+	plugs, err := loadPlugins(h.plugins)
 	if err != nil {
 		return nil, Output{}, fmt.Errorf("loading plugins: %w", err)
 	}

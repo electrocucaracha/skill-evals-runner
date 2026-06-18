@@ -65,7 +65,7 @@ and add the following entry:
   "servers": {
     "skill-tests-runner": {
       "command": "/path/to/skill-tests-runner/skill-tests-runner",
-      "args": ["serve"]
+      "args": ["serve", "--config", "/path/to/config.toml"]
     }
   }
 }

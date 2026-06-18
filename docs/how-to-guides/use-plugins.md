@@ -7,7 +7,7 @@ nav_order: 3
 # Use plugins to extend eval runs
 
 Run custom Go code before or after evaluations
-by registering plugin shared libraries with `run_skill_evals`.
+by registering plugin shared libraries via a TOML configuration file loaded at server startup.
 
 ## Prerequisites
 
@@ -144,34 +144,64 @@ Use `go version` to confirm they match.
 
 ## Register the plugin
 
-Pass the `.so` path in the `plugins` field when calling `run_skill_evals`:
+Plugins are declared in a **JSON server configuration file** that you create once.
+The server loads it at startup, so you never need to pass plugin paths on individual
+`run_skill_evals` calls.
+
+### 1. Create the configuration file
+
+Create a TOML file anywhere on disk, for example `~/.config/skill-tests-runner/config.toml`:
+
+```toml
+[plugins]
+before_all  = ["/path/to/startlogger.so"]
+before_each = ["/path/to/tokencapper.so"]
+after_each  = ["/path/to/responsechecker.so"]
+after_all   = ["/path/to/summarywriter.so"]
+```
+
+Use absolute paths to avoid ambiguity.
+Relative paths are resolved from the working directory of the `skill-tests-runner` process.
+
+### 2. Pass the file to the server via `--config`
+
+Supply the path with the `--config` flag when registering the server in your MCP host.
+
+**Visual Studio Code** (`.vscode/mcp.json`):
 
 ```json
 {
-  "skill_path": "/path/to/my-skill",
-  "plugins": {
-    "before_all": ["/path/to/startlogger.so"],
-    "before_each": ["/path/to/tokencapper.so"],
-    "after_each": ["./responsechecker.so"],
-    "after_all": ["./summarywriter.so"]
+  "servers": {
+    "skill-tests-runner": {
+      "command": "/absolute/path/to/skill-tests-runner",
+      "args": ["serve", "--config", "/absolute/path/to/config.toml"]
+    }
   }
 }
 ```
 
-Relative paths are resolved from the working directory of the
-`skill-tests-runner` process.
-Use absolute paths to avoid ambiguity.
+**Claude Desktop** (`claude_desktop_config.json`):
+
+```json
+{
+  "mcpServers": {
+    "skill-tests-runner": {
+      "command": "/absolute/path/to/skill-tests-runner",
+      "args": ["serve", "--config", "/absolute/path/to/config.toml"]
+    }
+  }
+}
+```
+
+The server loads the plugins once on startup.
+Every subsequent `run_skill_evals` call uses them automatically — no extra arguments needed.
 
 You can register multiple plugins in a single group.
 They run in the order listed:
 
-```json
-{
-  "skill_path": "/path/to/my-skill",
-  "plugins": {
-    "after_each": ["/path/to/assert_format.so", "/path/to/record_latency.so"]
-  }
-}
+```toml
+[plugins]
+after_each = ["/path/to/assert_format.so", "/path/to/record_latency.so"]
 ```
 
 ## Verify the plugin loaded
@@ -189,5 +219,5 @@ Common causes:
 ## Related
 
 - [Plugin interface reference](../references/plugins.md) — full interface signatures and build requirements
-- [`run_skill_evals` reference](../references/tool.md) — `plugins` input field
+- [`run_skill_evals` reference](../references/tool.md) — required call input and plugin behavior
 - [Plugin lifecycle design](../explanations/how-it-works.md#plugin-lifecycle) — design rationale

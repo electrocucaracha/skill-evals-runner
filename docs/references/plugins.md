@@ -122,6 +122,6 @@ A version mismatch causes a runtime panic when the type assertion executes.
 
 ## Related
 
-- [`run_skill_evals` reference](tool.md) — `plugins` input field
-- [Use plugins to extend eval runs](../how-to-guides/use-plugins.md) — step-by-step guide
+- [`run_skill_evals` reference](tool.md) — tool input and plugin error behavior
+- [Use plugins to extend eval runs](../how-to-guides/use-plugins.md) — startup config file and registration steps
 - [Plugin lifecycle design](../explanations/how-it-works.md#plugin-lifecycle) — design rationale

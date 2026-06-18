@@ -21,8 +21,8 @@ var (
 // ExecWithSession creates a handler backed by log and calls execute directly,
 // bypassing the MCP request wrapper.  This allows unit tests to inject a
 // MessageCreator mock without needing a live *mcp.ServerSession.
-func ExecWithSession(log *zap.Logger, session MessageCreator, ctx context.Context, in Input) (Output, error) {
-	h := &handler{log: log}
+func ExecWithSession(log *zap.Logger, plugins PluginConfig, session MessageCreator, ctx context.Context, in Input) (Output, error) {
+	h := &handler{log: log, plugins: plugins}
 	_, out, err := h.execute(ctx, session, in)
 
 	return out, err

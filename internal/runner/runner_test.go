@@ -157,7 +157,7 @@ var _ = Describe("Output", func() {
 
 var _ = Describe("NewHandler", func() {
 	It("returns a non-nil handler function", func() {
-		Expect(runner.NewHandler(zap.NewNop())).NotTo(BeNil())
+		Expect(runner.NewHandler(zap.NewNop(), runner.PluginConfig{})).NotTo(BeNil())
 	})
 })
 
@@ -176,7 +176,7 @@ var _ = Describe("ExecWithSession", func() {
 
 	Context("when the skill path does not contain evals", func() {
 		It("returns an error when evals.json is missing", func() {
-			_, err := runner.ExecWithSession(log, nil, ctx, runner.Input{SkillPath: skillDir})
+			_, err := runner.ExecWithSession(log, runner.PluginConfig{}, nil, ctx, runner.Input{SkillPath: skillDir})
 			Expect(err).To(HaveOccurred())
 			Expect(err.Error()).To(ContainSubstring("loading evals"))
 		})
@@ -199,7 +199,7 @@ var _ = Describe("ExecWithSession", func() {
 				},
 			}
 
-			out, err := runner.ExecWithSession(log, sess, ctx, runner.Input{SkillPath: skillDir})
+			out, err := runner.ExecWithSession(log, runner.PluginConfig{}, sess, ctx, runner.Input{SkillPath: skillDir})
 
 			Expect(err).NotTo(HaveOccurred())
 			Expect(out.Total).To(Equal(1))
@@ -224,7 +224,7 @@ var _ = Describe("ExecWithSession", func() {
 			sess := &mockSession{err: errors.New("sampling unavailable")}
 
 			// jscpd:ignore-start
-			out, err := runner.ExecWithSession(log, sess, ctx, runner.Input{SkillPath: skillDir})
+			out, err := runner.ExecWithSession(log, runner.PluginConfig{}, sess, ctx, runner.Input{SkillPath: skillDir})
 
 			Expect(err).NotTo(HaveOccurred())
 			Expect(out.Total).To(Equal(1))
@@ -252,7 +252,7 @@ var _ = Describe("ExecWithSession", func() {
 				},
 			}
 
-			out, err := runner.ExecWithSession(log, sess, ctx, runner.Input{SkillPath: skillDir})
+			out, err := runner.ExecWithSession(log, runner.PluginConfig{}, sess, ctx, runner.Input{SkillPath: skillDir})
 
 			Expect(err).NotTo(HaveOccurred())
 			Expect(out.Results[0].Response).To(BeEmpty())

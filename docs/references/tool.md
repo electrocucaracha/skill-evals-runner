@@ -13,40 +13,9 @@ Validates an agent skill by running each entry in its `evals/evals.json` file.
 | Parameter    | Type     | Required | Description                                                                     |
 | ------------ | -------- | -------- | ------------------------------------------------------------------------------- |
 | `skill_path` | `string` | yes      | Absolute or relative path to the skill directory containing `evals/evals.json`. |
-| `plugins`    | `object` | no       | Lifecycle plugin hooks. See [plugins](#plugins) below.                          |
 
-### plugins
-
-Groups plugin `.so` paths into four lifecycle lists.
-Omit any list to skip that lifecycle group.
-
-| Field         | Type       | Required | Description                                                        |
-| ------------- | ---------- | -------- | ------------------------------------------------------------------ |
-| `before_all`  | `[]string` | no       | Paths to `.so` files invoked once before the first eval runs.      |
-| `before_each` | `[]string` | no       | Paths to `.so` files invoked before every eval's sampling request. |
-| `after_each`  | `[]string` | no       | Paths to `.so` files invoked after every eval's sampling request.  |
-| `after_all`   | `[]string` | no       | Paths to `.so` files invoked once after the last eval completes.   |
-
-Each path must point to a compiled Go plugin shared library (`.so`).
-The library must export a package-level variable named `Plugin`
-that implements the interface corresponding to its lifecycle group —
-see [Plugin interface reference](plugins.md).
-
-Plugins within a list run in the order they appear.
-
-**Example with all four groups:**
-
-```json
-{
-  "skill_path": "/path/to/my-skill",
-  "plugins": {
-    "before_all": ["/path/to/setup.so"],
-    "before_each": ["/path/to/inject_headers.so"],
-    "after_each": ["/path/to/assert_format.so"],
-    "after_all": ["/path/to/report.so"]
-  }
-}
-```
+Plugin hooks are configured once in the server configuration file, not per call.
+See [Use plugins](../how-to-guides/use-plugins.md) for details.
 
 ## Output
 
