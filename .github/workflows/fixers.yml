@@ -42,12 +42,10 @@ jobs:
           install-only: true
       - name: "Run Copilot CLI"
         uses: austenstone/copilot-cli@b5945a4decc5f2662ba475a812da35661e512e81 # 2.0
-        env:
-          COPILOT_TOKEN: ${{ secrets.COPILOT_TOKEN }}
         with:
-          copilot-token: ${{ env.COPILOT_TOKEN }}
+          copilot-token: ${{ secrets.COPILOT_TOKEN }}
           allow-all-tools: true
-          repo-token: ${{ github.actor == 'electrocucaracha[bot]' && env.COPILOT_TOKEN || github.token }}
+          repo-token: ${{ github.actor == 'electrocucaracha[bot]' && secrets.COPILOT_TOKEN || github.token }}
           mcp-config: |
             {
               "mcpServers": {
@@ -55,7 +53,7 @@ jobs:
                   "type": "http",
                   "url": "https://api.githubcopilot.com/mcp/",
                   "headers": {
-                    "Authorization": "Bearer ${{ env.COPILOT_TOKEN }}",
+                    "Authorization": "Bearer ${{ secrets.COPILOT_TOKEN }}",
                     "X-MCP-Toolsets": "*"
                   },
                   "tools": ["*"]
