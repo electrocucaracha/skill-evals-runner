@@ -23,6 +23,8 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+    env:
+      COPILOT_TOKEN: ${{ secrets.COPILOT_TOKEN }}
     steps:
       # jscpd:ignore-start
       - name: Checkout repository
@@ -42,8 +44,6 @@ jobs:
           install-only: true
       - name: "Run Copilot CLI"
         uses: austenstone/copilot-cli@b5945a4decc5f2662ba475a812da35661e512e81 # 2.0
-        env:
-          COPILOT_TOKEN: ${{ secrets.COPILOT_TOKEN }}
         with:
           copilot-token: ${{ env.COPILOT_TOKEN }}
           allow-all-tools: true
