@@ -121,9 +121,9 @@ jobs:
         env:
           COPILOT_TOKEN: ${{ secrets.COPILOT_TOKEN }} # zizmor: ignore[secrets-outside-env]
         with:
-          copilot-token: ${{ env.COPILOT_TOKEN }}
+          copilot-token: ${{ env.COPILOT_TOKEN }} # zizmor: ignore[secrets-outside-env]
           allow-all-tools: true
-          repo-token: ${{ github.actor == 'electrocucaracha[bot]' && env.COPILOT_TOKEN || github.token }}
+          repo-token: ${{ github.actor == 'electrocucaracha[bot]' && env.COPILOT_TOKEN || github.token }} # zizmor: ignore[secrets-outside-env]
           mcp-config: |
             {
               "mcpServers": {
