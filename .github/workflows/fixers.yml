@@ -23,6 +23,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      copilot-requests: write
     env:
       COPILOT_TOKEN: ${{ secrets.COPILOT_TOKEN }}
     steps:
@@ -43,7 +44,7 @@ jobs:
           version: latest
           install-only: true
       - name: "Run Copilot CLI"
-        uses: austenstone/copilot-cli@b5945a4decc5f2662ba475a812da35661e512e81 # 2.0
+        uses: austenstone/copilot-cli@5a9fbe56fd6cdb5e50d329fd87c751748cf5182f # 4.0
         with:
           copilot-token: ${{ env.COPILOT_TOKEN }}
           allow-all-tools: true

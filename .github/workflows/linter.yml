@@ -47,8 +47,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      models: read
       issues: write
+      copilot: write
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # 6.0.3
         with:
@@ -65,7 +65,7 @@ jobs:
           VALIDATE_BIOME_FORMAT: false
           SAVE_SUPER_LINTER_OUTPUT: true
           DEFAULT_BRANCH: ${{ github.head_ref || github.ref_name }}
-      - uses: GrantBirki/git-diff-action@b27608d18e6dd9b31b46ede56a93e045d3881a28 # 3.0.0
+      - uses: GrantBirki/git-diff-action@b8988a3c1104ea0e8ebcd9a092e0224b7657c95d # 3.0.2
         id: git-diff
         if: failure()
       - name: Get failed linter logs
@@ -73,19 +73,21 @@ jobs:
         if: failure()
         run: |
           find ./super-linter-output/super-linter/ -name '*.json' -exec sh -c 'jq -e ".Exitval != 0" "$1" >/dev/null && printf "%s\0" "$1"' _ {} \; | xargs -0 jq -s '.' > linter-errors.json
-      - uses: actions/ai-inference@a7805884c80886efc241e94a5351df715968a0ad # 2.1.1
+      - name: Install Copilot CLI
+        if: failure()
+        run: npm install -g @github/copilot
+      - uses: actions/ai-inference@2c43c91ae16266ca159d311430343c67a5ffa222 # 3
         id: ai-linter-analysis
         if: failure()
+        env:
+          COPILOT_GITHUB_TOKEN: ${{ github.token }}
         with:
-          model: mistral-ai/Ministral-3B
-          input: |
-            diff: ${{ steps.git-diff.outputs.raw-diff }}
+          model: gpt-4.1
           prompt-file: ./linter-errors.json
           system-prompt: |
             You are an expert software engineer who specializes in diagnosing and fixing software build and runtime failures. Always provide structured reasoning and propose concrete fixes when possible.
 
             Task: Analyze the logs of the super-linter-output/ folder from the failed `ubuntu-latest` CI workflow run. Cross-reference the errors with the code diff to determine the root cause of the failure.
-            {{ diff }}
 
             Objectives:
             1. **Diagnosis:** Identify patterns, anomalies, or dependencies that could explain the failure. What is the most probable root cause?
