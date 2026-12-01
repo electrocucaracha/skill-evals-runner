@@ -242,6 +242,20 @@ test('.jscpd.json ignores .sum, .out, .test files', () => {
 });
 
 // ───────────────────────────────────────────
+// .github/actionlint.yaml tests
+// ───────────────────────────────────────────
+console.log('\n[.github/actionlint.yaml]');
+
+test('.github/actionlint.yaml exists', () => {
+  assert(fs.existsSync(path.join(WORKSPACE, '.github/actionlint.yaml')), '.github/actionlint.yaml must exist');
+});
+
+test('.github/actionlint.yaml suppresses unknown models permission', () => {
+  const raw = readRaw('.github/actionlint.yaml');
+  assertContains(raw, 'models', 'actionlint config must suppress the models permission warning');
+});
+
+// ───────────────────────────────────────────
 // Summary
 // ───────────────────────────────────────────
 console.log(`\n${'─'.repeat(60)}`);
