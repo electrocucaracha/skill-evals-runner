@@ -99,11 +99,12 @@ jobs:
       - name: Get the entire analysis output
         id: get-analysis-output
         if: failure()
+        continue-on-error: true
         env:
           RESPONSE_FILE: ${{ steps.ai-linter-analysis.outputs.response-file }}
         run: |
           if [ -n "$RESPONSE_FILE" ] && [ -s "$RESPONSE_FILE" ]; then
-            DELIM="LINTER_ANALYSIS_EOF"
+            DELIM="LINTER_ANALYSIS_$(uuidgen | tr -d '-')"
             {
               printf "response<<%s\n" "$DELIM"
               cat "$RESPONSE_FILE"

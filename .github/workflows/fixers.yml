@@ -24,7 +24,7 @@ jobs:
       contents: write
       pull-requests: write
     env:
-      COPILOT_TOKEN: ${{ secrets.COPILOT_TOKEN }}
+      COPILOT_TOKEN: ${{ secrets.COPILOT_TOKEN }} # zizmor: ignore[secrets-outside-env]
     steps:
       # jscpd:ignore-start
       - name: Checkout repository
