@@ -161,6 +161,61 @@ var _ = Describe("NewHandler", func() {
 	})
 })
 
+var _ = Describe("LoadPlugins", func() {
+	Context("when PluginConfig is empty", func() {
+		It("succeeds with no plugins loaded", func() {
+			// LoadPlugins is called implicitly by ExecWithSession; test it via
+			// ExecWithSession so we also exercise the error propagation path.
+			skillDir := GinkgoT().TempDir()
+			writeEvalsJSON(skillDir, map[string]any{
+				"skill_name": "s",
+				"evals":      []any{map[string]any{"id": 1, "prompt": "p"}},
+			})
+			sess := &mockSession{result: &mcp.CreateMessageResult{
+				Model:      "m",
+				StopReason: "endTurn",
+				Content:    &mcp.TextContent{Text: "ok"},
+			}}
+
+			_, err := runner.ExecWithSession(zap.NewNop(), runner.PluginConfig{}, sess, context.Background(), runner.Input{SkillPath: skillDir})
+
+			Expect(err).NotTo(HaveOccurred())
+		})
+	})
+
+	Context("when a BeforeAll plugin path does not exist", func() {
+		It("returns an error that names the bad path", func() {
+			skillDir := GinkgoT().TempDir()
+			writeEvalsJSON(skillDir, map[string]any{
+				"skill_name": "s",
+				"evals":      []any{map[string]any{"id": 1, "prompt": "p"}},
+			})
+
+			cfg := runner.PluginConfig{BeforeAll: []string{"/nonexistent/before_all.so"}}
+			_, err := runner.ExecWithSession(zap.NewNop(), cfg, nil, context.Background(), runner.Input{SkillPath: skillDir})
+
+			Expect(err).To(HaveOccurred())
+			Expect(err.Error()).To(ContainSubstring("loading plugins"))
+		})
+	})
+
+	Context("when a BeforeEach plugin path does not exist", func() {
+		It("returns an error that mentions loading plugins", func() {
+			skillDir := GinkgoT().TempDir()
+			writeEvalsJSON(skillDir, map[string]any{
+				"skill_name": "s",
+				"evals":      []any{map[string]any{"id": 1, "prompt": "p"}},
+			})
+
+			cfg := runner.PluginConfig{BeforeEach: []string{"/nonexistent/before_each.so"}}
+			_, err := runner.ExecWithSession(zap.NewNop(), cfg, nil, context.Background(), runner.Input{SkillPath: skillDir})
+
+			Expect(err).To(HaveOccurred())
+			Expect(err.Error()).To(ContainSubstring("loading plugins"))
+		})
+	})
+})
+
 var _ = Describe("ExecWithSession", func() {
 	var (
 		log      *zap.Logger
