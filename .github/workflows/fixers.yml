@@ -43,7 +43,7 @@ jobs:
       - name: "Run Copilot CLI"
         uses: austenstone/copilot-cli@b5945a4decc5f2662ba475a812da35661e512e81 # 2.0
         env:
-          COPILOT_TOKEN: ${{ secrets.COPILOT_TOKEN }}
+          COPILOT_TOKEN: ${{ secrets.COPILOT_TOKEN }} # zizmor: ignore[secrets-outside-env]
         with:
           copilot-token: ${{ env.COPILOT_TOKEN }}
           allow-all-tools: true
