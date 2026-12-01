@@ -56,7 +56,7 @@ jobs:
           persist-credentials: false
       - name: Run super-linter validation
         id: linter-validation
-        uses: super-linter/super-linter@9e863354e3ff62e0727d37183162c4a88873df41 # 8.6.0
+        uses: super-linter/super-linter@2da136927bd4a73596db63044b504547c62cb854 # 9.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           LINTER_RULES_PATH: /
@@ -101,17 +101,18 @@ jobs:
         env:
           RESPONSE_FILE: ${{ steps.ai-linter-analysis.outputs.response-file }}
         run: |
-          DELIM="EOF_$(uuidgen)"
-          {
-            printf "response<<%s\n" "$DELIM"
-            cat "$RESPONSE_FILE"
-            printf "\n%s\n" "$DELIM"
-          } >> "$GITHUB_OUTPUT"
+          if [ -n "$RESPONSE_FILE" ] && [ -s "$RESPONSE_FILE" ]; then
+            DELIM="LINTER_ANALYSIS_EOF"
+            {
+              printf "response<<%s\n" "$DELIM"
+              cat "$RESPONSE_FILE"
+              printf "\n%s\n" "$DELIM"
+            } >> "$GITHUB_OUTPUT"
+          fi
         # jscpd:ignore-end
-      - uses: jayqi/failed-build-issue-action@1a893bbf43ef1c2a8705e2b115cd4f0fe3c5649b # 1.2.0
+      - uses: drivendataorg/failed-build-issue-action@20c082d7b8ad9e32464211b83fe07b1175164335 # 1.4.0
         if: failure()
         with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
           title-template: "super-linter GitHub action has failed"
           label-name: super-linter-issue
           body-template: |
