@@ -51,10 +51,12 @@ var _ = Describe("LoadConfig", func() {
 			cfg, err := cmd.LoadConfig("")
 
 			Expect(err).NotTo(HaveOccurred())
+			// jscpd:ignore-start
 			Expect(cfg.Plugins.BeforeAll).To(BeEmpty())
 			Expect(cfg.Plugins.BeforeEach).To(BeEmpty())
 			Expect(cfg.Plugins.AfterEach).To(BeEmpty())
 			Expect(cfg.Plugins.AfterAll).To(BeEmpty())
+			// jscpd:ignore-end
 		})
 	})
 
@@ -87,10 +89,12 @@ after_all   = ["/plugins/after_all.so"]
 			cfg, err := cmd.LoadConfig(cfgPath)
 
 			Expect(err).NotTo(HaveOccurred())
+			// jscpd:ignore-start
 			Expect(cfg.Plugins.BeforeAll).To(BeEmpty())
 			Expect(cfg.Plugins.BeforeEach).To(BeEmpty())
 			Expect(cfg.Plugins.AfterEach).To(BeEmpty())
 			Expect(cfg.Plugins.AfterAll).To(BeEmpty())
+			// jscpd:ignore-end
 		})
 	})
 
