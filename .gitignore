@@ -9,3 +9,8 @@ skill-tests-runner
 .DS_Store
 
 *.dic
+
+# Node.js
+node_modules/
+package-lock.json
+package.json
