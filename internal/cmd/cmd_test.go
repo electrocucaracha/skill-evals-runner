@@ -1,12 +1,14 @@
 package cmd_test
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 
 	"github.com/electrocucaracha/skill-tests-runner/internal/cmd"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
+	"github.com/spf13/cobra"
 	"go.uber.org/zap"
 )
 
@@ -45,6 +47,51 @@ var _ = Describe("NewRootCmd", func() {
 	})
 })
 
+var _ = Describe("serve command", func() {
+	var log *zap.Logger
+
+	BeforeEach(func() {
+		log = zap.NewNop()
+	})
+
+	Describe("newServeCmd flag registration", func() {
+		It("registers a --config flag on the serve subcommand", func() {
+			root := cmd.NewRootCmd(log)
+
+			var serveCmd *cobra.Command
+			for _, c := range root.Commands() {
+				if c.Name() == "serve" {
+					serveCmd = c
+				}
+			}
+			Expect(serveCmd).NotTo(BeNil())
+			Expect(serveCmd.Flags().Lookup("config")).NotTo(BeNil())
+		})
+	})
+
+	Describe("runServer", func() {
+		Context("when the config path is invalid", func() {
+			It("returns a wrapped error mentioning 'loading server config'", func() {
+				ctx := context.Background()
+				err := cmd.RunServer(ctx, log, "/no/such/config.toml")
+				Expect(err).To(HaveOccurred())
+				Expect(err.Error()).To(ContainSubstring("loading server config"))
+			})
+		})
+
+		Context("when the context is already cancelled", func() {
+			It("starts the server and returns promptly when the context is done", func() {
+				ctx, cancel := context.WithCancel(context.Background())
+				cancel() // cancel immediately so server.Run returns at once
+
+				// An already-cancelled context causes server.Run to return quickly.
+				// The returned error may be nil or context-related; either is acceptable.
+				// The important thing is that runServer does not block indefinitely.
+				_ = cmd.RunServer(ctx, log, "")
+			})
+		})
+	})
+})
 var _ = Describe("loadConfig", func() {
 	Context("when path is empty", func() {
 		It("returns a zero-value ServerConfig without error", func() {

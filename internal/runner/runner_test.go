@@ -26,6 +26,24 @@ func (m *mockSession) CreateMessage(_ context.Context, _ *mcp.CreateMessageParam
 	return m.result, m.err
 }
 
+// mockBeforeEachPlugin is a test double for runner.BeforeEachPlugin.
+type mockBeforeEachPlugin struct {
+	err error
+}
+
+func (m *mockBeforeEachPlugin) BeforeEach(_ context.Context, _ evals.Eval, _ *mcp.CreateMessageParams) error {
+	return m.err
+}
+
+// mockAfterEachPlugin is a test double for runner.AfterEachPlugin.
+type mockAfterEachPlugin struct {
+	err error
+}
+
+func (m *mockAfterEachPlugin) AfterEach(_ context.Context, _ evals.Eval, _ *runner.EvalResult) error {
+	return m.err
+}
+
 // writeEvalsJSON writes a minimal evals.json into dir/evals/evals.json.
 func writeEvalsJSON(dir string, content any) {
 	evalsDir := filepath.Join(dir, "evals")
@@ -363,6 +381,66 @@ var _ = Describe("RunEval", func() {
 
 			Expect(result.Response).To(BeEmpty())
 			Expect(result.Error).To(BeEmpty())
+		})
+	})
+
+	Context("when a BeforeEach plugin returns an error", func() {
+		It("sets Error to the plugin error and skips the sampling request", func() {
+			eval := evals.Eval{ID: 5, Prompt: "do something"}
+			sess := &mockSession{
+				result: &mcp.CreateMessageResult{
+					Model:      "gpt-4o",
+					StopReason: "stop",
+					Content:    &mcp.TextContent{Text: "result"},
+				},
+			}
+			plug := &mockBeforeEachPlugin{err: errors.New("before-each failed")}
+
+			result := runner.RunEval(ctx, sess, eval, "", "/skill", []runner.BeforeEachPlugin{plug}, nil)
+
+			Expect(result.Error).To(ContainSubstring("plugin BeforeEach"))
+			Expect(result.Error).To(ContainSubstring("before-each failed"))
+			// Sampling must have been skipped: Response is empty.
+			Expect(result.Response).To(BeEmpty())
+		})
+	})
+
+	Context("when an AfterEach plugin returns an error", func() {
+		It("overwrites the result.Error with the plugin error", func() {
+			eval := evals.Eval{ID: 6, Prompt: "another task"}
+			sess := &mockSession{
+				result: &mcp.CreateMessageResult{
+					Model:      "gpt-4o",
+					StopReason: "stop",
+					Content:    &mcp.TextContent{Text: "some response"},
+				},
+			}
+			plug := &mockAfterEachPlugin{err: errors.New("after-each failed")}
+
+			result := runner.RunEval(ctx, sess, eval, "", "/skill", nil, []runner.AfterEachPlugin{plug})
+
+			Expect(result.Error).To(ContainSubstring("plugin AfterEach"))
+			Expect(result.Error).To(ContainSubstring("after-each failed"))
+		})
+	})
+
+	Context("when a BeforeEach plugin succeeds", func() {
+		It("proceeds to sampling and returns the model response", func() {
+			eval := evals.Eval{ID: 7, Prompt: "translate this"}
+			sess := &mockSession{
+				result: &mcp.CreateMessageResult{
+					Model:      "claude-3",
+					StopReason: "endTurn",
+					Content:    &mcp.TextContent{Text: "translated text"},
+				},
+			}
+			plug := &mockBeforeEachPlugin{err: nil}
+
+			result := runner.RunEval(ctx, sess, eval, "sys", "/skill", []runner.BeforeEachPlugin{plug}, nil)
+
+			Expect(result.Error).To(BeEmpty())
+			Expect(result.Response).To(Equal("translated text"))
+			Expect(result.Model).To(Equal("claude-3"))
 		})
 	})
 })
