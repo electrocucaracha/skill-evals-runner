@@ -121,7 +121,7 @@ and can mutate it in place before the sampling call.
 An out-of-process hook would require serialisation of those types,
 which adds latency and loses the ability to intercept the request at the struct level.
 
-**How errors propagate**
+### How errors propagate
 
 The four lifecycle groups have different failure semantics by design:
 

@@ -1,8 +1,10 @@
 package cmd_test
 
 import (
+	"bufio"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 
@@ -10,6 +12,70 @@ import (
 	. "github.com/onsi/gomega"
 	"go.yaml.in/yaml/v3"
 )
+
+// md036Pattern matches a line that markdownlint MD036 would flag as
+// "emphasis used instead of a heading".  The rule triggers when:
+//   - the entire paragraph is bold (**text**) or underscored (__text__), AND
+//   - the inner text does NOT end with sentence-terminating punctuation
+//     (., ?, !, ,, ;, :), AND
+//   - the inner text does NOT contain an inline code span (`…`).
+//
+// Lines ending with punctuation or containing backticks are intentionally
+// excluded because markdownlint treats them as inline emphasis, not headings.
+var md036Pattern = regexp.MustCompile(
+	`^\s*(\*\*[^*`+"`"+`]+[^*`+"`"+`.,?!,;:]\*\*|__[^_` + "`" + `]+[^_.,?!,;:]__)\s*$`,
+)
+
+// findMarkdownFiles walks root and returns all .md paths found under it.
+func findMarkdownFiles(root string) []string {
+	GinkgoHelper()
+
+	var files []string
+
+	entries, err := os.ReadDir(root)
+	Expect(err).NotTo(HaveOccurred(), "docs directory must be readable")
+
+	for _, e := range entries {
+		full := filepath.Join(root, e.Name())
+		if e.IsDir() {
+			files = append(files, findMarkdownFiles(full)...)
+		} else if strings.HasSuffix(e.Name(), ".md") {
+			files = append(files, full)
+		}
+	}
+
+	return files
+}
+
+// paragraphsOf returns the lines that form bold-only paragraphs in src.
+// A bold-only paragraph is a non-empty line that matches md036Pattern and
+// is preceded AND followed by a blank line (or the file boundary),
+// which is exactly the condition markdownlint MD036 triggers on.
+func paragraphsOf(src []byte) []string {
+	scanner := bufio.NewScanner(strings.NewReader(string(src)))
+
+	var lines []string
+	for scanner.Scan() {
+		lines = append(lines, scanner.Text())
+	}
+
+	var violations []string
+
+	for i, line := range lines {
+		if !md036Pattern.MatchString(line) {
+			continue
+		}
+
+		prevBlank := i == 0 || strings.TrimSpace(lines[i-1]) == ""
+		nextBlank := i == len(lines)-1 || strings.TrimSpace(lines[i+1]) == ""
+
+		if prevBlank && nextBlank {
+			violations = append(violations, line)
+		}
+	}
+
+	return violations
+}
 
 // repoRoot returns the repository root by walking up from the test file's
 // location.  It is resolved at test-run time so the suite works regardless of
@@ -198,6 +264,53 @@ var _ = Describe("verifiers workflow", func() {
 				Expect(uses).NotTo(HavePrefix("jayqi/failed-build-issue-action"),
 					"jayqi/failed-build-issue-action is deprecated")
 			}
+		})
+	})
+})
+
+var _ = Describe("documentation markdown", func() {
+	var docsDir string
+
+	BeforeEach(func() {
+		docsDir = filepath.Join(repoRoot(), "docs")
+	})
+
+	Describe("MD036 — no emphasis-as-heading", func() {
+		// MD036 fires when a paragraph consists entirely of bold or italic text
+		// (e.g. **Heading**) surrounded by blank lines.  Such paragraphs must be
+		// converted to real ATX headings (## …) so the super-linter does not fail.
+
+		It("docs directory contains at least one markdown file", func() {
+			files := findMarkdownFiles(docsDir)
+			Expect(files).NotTo(BeEmpty(), "expected at least one .md file under docs/")
+		})
+
+		It("no markdown file uses bold-only paragraphs as headings", func() {
+			files := findMarkdownFiles(docsDir)
+
+			for _, f := range files {
+				data, err := os.ReadFile(f)
+				Expect(err).NotTo(HaveOccurred(), "must be able to read %s", f)
+
+				violations := paragraphsOf(data)
+				Expect(violations).To(BeEmpty(),
+					"MD036: %s uses emphasis as heading — convert bold-only paragraphs to ATX headings (e.g. ### …)", f)
+			}
+		})
+
+		It("how-it-works.md uses a real heading for 'How errors propagate'", func() {
+			// This is the specific paragraph that triggered the super-linter failure.
+			// A regression here (reverting the heading back to bold) must be caught
+			// before the change reaches CI.
+			path := filepath.Join(docsDir, "explanations", "how-it-works.md")
+			data, err := os.ReadFile(path)
+			Expect(err).NotTo(HaveOccurred())
+
+			content := string(data)
+			Expect(content).To(ContainSubstring("### How errors propagate"),
+				"'How errors propagate' must be an ATX heading, not bold emphasis")
+			Expect(content).NotTo(ContainSubstring("**How errors propagate**"),
+				"bold-emphasis heading '**How errors propagate**' must not appear — use a ### heading instead")
 		})
 	})
 })
