@@ -209,6 +209,7 @@ var _ = Describe("ExecWithSession", func() {
 				},
 			})
 
+			// jscpd:ignore-start
 			sess := &mockSession{
 				result: &mcp.CreateMessageResult{
 					Model:      "claude-3-5-sonnet",
@@ -227,6 +228,7 @@ var _ = Describe("ExecWithSession", func() {
 			Expect(out.Results[0].StopReason).To(Equal("endTurn"))
 			Expect(out.Results[0].Response).To(Equal("Go is a compiled language."))
 			Expect(out.Results[0].Error).To(BeEmpty())
+			// jscpd:ignore-end
 		})
 	})
 
@@ -262,6 +264,7 @@ var _ = Describe("ExecWithSession", func() {
 				},
 			})
 
+			// jscpd:ignore-start
 			sess := &mockSession{
 				result: &mcp.CreateMessageResult{
 					Model:      "claude-3-5-sonnet",
@@ -275,6 +278,7 @@ var _ = Describe("ExecWithSession", func() {
 			Expect(err).NotTo(HaveOccurred())
 			Expect(out.Results[0].Response).To(BeEmpty())
 			Expect(out.Results[0].Error).To(BeEmpty())
+			// jscpd:ignore-end
 		})
 	})
 })

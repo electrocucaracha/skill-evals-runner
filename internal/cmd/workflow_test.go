@@ -200,6 +200,7 @@ var _ = Describe("linter workflow", func() {
 		})
 	})
 
+	// jscpd:ignore-start
 	Describe("get-analysis-output guard condition", func() {
 		It("only runs get-analysis-output when the AI step succeeded", func() {
 			step := findStepByID(steps, "get-analysis-output")
@@ -208,6 +209,7 @@ var _ = Describe("linter workflow", func() {
 				"get-analysis-output must guard on AI step success to avoid GITHUB_OUTPUT write errors when AI failed")
 		})
 	})
+	// jscpd:ignore-end
 
 	Describe("failed-build-issue-action", func() {
 		It("uses drivendataorg fork which is maintained on Node.js 24", func() {
@@ -243,6 +245,7 @@ var _ = Describe("verifiers workflow", func() {
 		})
 	})
 
+	// jscpd:ignore-start
 	Describe("get-analysis-output guard condition", func() {
 		It("only runs get-analysis-output when the AI step succeeded", func() {
 			step := findStepByID(steps, "get-analysis-output")
@@ -251,6 +254,7 @@ var _ = Describe("verifiers workflow", func() {
 				"get-analysis-output must guard on AI step success")
 		})
 	})
+	// jscpd:ignore-end
 
 	Describe("failed-build-issue-action", func() {
 		It("uses drivendataorg fork in check-golangci job", func() {
