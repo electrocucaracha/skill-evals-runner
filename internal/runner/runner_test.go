@@ -261,6 +261,51 @@ var _ = Describe("ExecWithSession", func() {
 	})
 })
 
+var _ = Describe("LoadPlugins", func() {
+	Context("when plugin paths are empty", func() {
+		It("succeeds and returns no error", func() {
+			_, err := runner.LoadPlugins(runner.PluginConfig{})
+			Expect(err).NotTo(HaveOccurred())
+		})
+	})
+
+	Context("when a before_all plugin path does not exist", func() {
+		It("returns an error containing the plugin path", func() {
+			cfg := runner.PluginConfig{BeforeAll: []string{"/no/such/plugin.so"}}
+			_, err := runner.LoadPlugins(cfg)
+			Expect(err).To(HaveOccurred())
+			Expect(err.Error()).To(ContainSubstring("/no/such/plugin.so"))
+		})
+	})
+
+	Context("when a before_each plugin path does not exist", func() {
+		It("returns an error containing the plugin path", func() {
+			cfg := runner.PluginConfig{BeforeEach: []string{"/no/such/plugin.so"}}
+			_, err := runner.LoadPlugins(cfg)
+			Expect(err).To(HaveOccurred())
+			Expect(err.Error()).To(ContainSubstring("/no/such/plugin.so"))
+		})
+	})
+
+	Context("when an after_each plugin path does not exist", func() {
+		It("returns an error containing the plugin path", func() {
+			cfg := runner.PluginConfig{AfterEach: []string{"/no/such/plugin.so"}}
+			_, err := runner.LoadPlugins(cfg)
+			Expect(err).To(HaveOccurred())
+			Expect(err.Error()).To(ContainSubstring("/no/such/plugin.so"))
+		})
+	})
+
+	Context("when an after_all plugin path does not exist", func() {
+		It("returns an error containing the plugin path", func() {
+			cfg := runner.PluginConfig{AfterAll: []string{"/no/such/plugin.so"}}
+			_, err := runner.LoadPlugins(cfg)
+			Expect(err).To(HaveOccurred())
+			Expect(err.Error()).To(ContainSubstring("/no/such/plugin.so"))
+		})
+	})
+})
+
 var _ = Describe("RunEval", func() {
 	var ctx context.Context
 

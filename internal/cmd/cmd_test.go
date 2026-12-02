@@ -1,6 +1,9 @@
 package cmd_test
 
 import (
+	"os"
+	"path/filepath"
+
 	"github.com/electrocucaracha/skill-tests-runner/internal/cmd"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -39,5 +42,67 @@ var _ = Describe("NewRootCmd", func() {
 		root := cmd.NewRootCmd(log)
 		root.SetArgs([]string{"unknown-command"})
 		Expect(root.Execute()).To(HaveOccurred())
+	})
+})
+
+var _ = Describe("loadConfig", func() {
+	Context("when path is empty", func() {
+		It("returns a zero-value ServerConfig without error", func() {
+			cfg, err := cmd.LoadConfig("")
+			Expect(err).NotTo(HaveOccurred())
+			Expect(cfg.Plugins.BeforeAll).To(BeEmpty())
+			Expect(cfg.Plugins.BeforeEach).To(BeEmpty())
+			Expect(cfg.Plugins.AfterEach).To(BeEmpty())
+			Expect(cfg.Plugins.AfterAll).To(BeEmpty())
+		})
+	})
+
+	Context("when path points to a valid TOML file", func() {
+		It("parses the plugin config correctly", func() {
+			dir := GinkgoT().TempDir()
+			cfgPath := filepath.Join(dir, "config.toml")
+			content := `[plugins]
+before_all = ["/plugins/before_all.so"]
+after_all  = ["/plugins/after_all.so"]
+`
+			Expect(os.WriteFile(cfgPath, []byte(content), 0o644)).To(Succeed())
+
+			cfg, err := cmd.LoadConfig(cfgPath)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(cfg.Plugins.BeforeAll).To(ConsistOf("/plugins/before_all.so"))
+			Expect(cfg.Plugins.AfterAll).To(ConsistOf("/plugins/after_all.so"))
+			Expect(cfg.Plugins.BeforeEach).To(BeEmpty())
+			Expect(cfg.Plugins.AfterEach).To(BeEmpty())
+		})
+
+		It("returns a zero-value config for an empty TOML file", func() {
+			dir := GinkgoT().TempDir()
+			cfgPath := filepath.Join(dir, "empty.toml")
+			Expect(os.WriteFile(cfgPath, []byte(""), 0o644)).To(Succeed())
+
+			cfg, err := cmd.LoadConfig(cfgPath)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(cfg.Plugins.BeforeAll).To(BeEmpty())
+		})
+	})
+
+	Context("when path points to a non-existent file", func() {
+		It("returns a wrapped error", func() {
+			_, err := cmd.LoadConfig("/no/such/file.toml")
+			Expect(err).To(HaveOccurred())
+			Expect(err.Error()).To(ContainSubstring("parsing config file"))
+		})
+	})
+
+	Context("when path points to an invalid TOML file", func() {
+		It("returns a wrapped error", func() {
+			dir := GinkgoT().TempDir()
+			cfgPath := filepath.Join(dir, "bad.toml")
+			Expect(os.WriteFile(cfgPath, []byte("not = valid toml ]["), 0o644)).To(Succeed())
+
+			_, err := cmd.LoadConfig(cfgPath)
+			Expect(err).To(HaveOccurred())
+			Expect(err.Error()).To(ContainSubstring("parsing config file"))
+		})
 	})
 })
