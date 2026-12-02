@@ -291,6 +291,7 @@ var _ = Describe("LoadPlugins", func() {
 		})
 	})
 
+	// jscpd:ignore-start
 	Context("when a before_all plugin path does not exist", func() {
 		It("returns an error containing the plugin path", func() {
 			cfg := runner.PluginConfig{BeforeAll: []string{"/no/such/plugin.so"}}
@@ -326,6 +327,7 @@ var _ = Describe("LoadPlugins", func() {
 			Expect(err.Error()).To(ContainSubstring("/no/such/plugin.so"))
 		})
 	})
+	// jscpd:ignore-end
 })
 
 var _ = Describe("RunEval", func() {
