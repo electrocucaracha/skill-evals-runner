@@ -1,0 +1,1 @@
+{"go-coverage-action-fmt":1,"coverage_pct":62.903225806451616,"pkg_stats":{"github.com/electrocucaracha/skill-tests-runner/internal/cmd":[25.925925925925924],"github.com/electrocucaracha/skill-tests-runner/internal/evals":[100],"github.com/electrocucaracha/skill-tests-runner/internal/runner":[70.11494252873564]},"skipped_count":0}
