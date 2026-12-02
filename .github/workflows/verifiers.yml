@@ -44,6 +44,7 @@ jobs:
       - uses: actions/ai-inference@a7805884c80886efc241e94a5351df715968a0ad # 2.1.1
         id: ai-linter-analysis
         if: failure()
+        continue-on-error: true
         with:
           model: mistral-ai/Ministral-3B
           prompt-file: ./linter-errors.json
@@ -80,7 +81,7 @@ jobs:
           # jscpd:ignore-start
       - name: Get the entire analysis output
         id: get-analysis-output
-        if: failure()
+        if: failure() && steps.ai-linter-analysis.outcome == 'success'
         env:
           RESPONSE_FILE: ${{ steps.ai-linter-analysis.outputs.response-file }}
         run: |
