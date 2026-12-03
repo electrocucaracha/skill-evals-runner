@@ -1,0 +1,3 @@
+[codespell]
+# AfterAll is a lifecycle hook name used throughout the codebase (not a spelling error).
+ignore-words-list = afterall
