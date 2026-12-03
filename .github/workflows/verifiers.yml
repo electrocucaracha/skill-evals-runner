@@ -107,6 +107,8 @@ jobs:
     name: Analyze and reduce technical debt
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
+    env:
+      COPILOT_TOKEN: ${{ secrets.COPILOT_TOKEN }}
     permissions:
       contents: write
       pull-requests: write
@@ -118,8 +120,6 @@ jobs:
           persist-credentials: false
       - name: "Run Copilot CLI"
         uses: austenstone/copilot-cli@b5945a4decc5f2662ba475a812da35661e512e81 # 2.0
-        env:
-          COPILOT_TOKEN: ${{ secrets.COPILOT_TOKEN }}
         with:
           copilot-token: ${{ env.COPILOT_TOKEN }}
           allow-all-tools: true
