@@ -13,7 +13,7 @@ by registering plugin shared libraries via a TOML configuration file loaded at s
 
 - `skill-tests-runner` connected to an MCP host —
   see [Quickstart](quickstart.md)
-- Go 1.21 or later with CGO enabled (`CGO_ENABLED=1`)
+- Go 1.25 or later with CGO enabled (`CGO_ENABLED=1`)
 - The `github.com/electrocucaracha/skill-tests-runner` module available locally
   (required when your plugin imports `evals.Eval`, `runner.EvalResult`, or `runner.Output`)
 
@@ -144,7 +144,7 @@ Use `go version` to confirm they match.
 
 ## Register the plugin
 
-Plugins are declared in a **JSON server configuration file** that you create once.
+Plugins are declared in a **TOML server configuration file** that you create once.
 The server loads it at startup, so you never need to pass plugin paths on individual
 `run_skill_evals` calls.
 
