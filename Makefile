@@ -21,7 +21,7 @@ lint:
 	-e VALIDATE_GO=false \
 	-e VALIDATE_BIOME_FORMAT=false \
 	-e DEFAULT_BRANCH=main \
-	ghcr.io/super-linter/super-linter
+	ghcr.io/super-linter/super-linter:v9.0.0
 
 .PHONY: fmt
 fmt:

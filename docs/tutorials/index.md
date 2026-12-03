@@ -23,7 +23,7 @@ This tutorial takes about 15 minutes.
 
 You need:
 
-- Go 1.23 or later — verify with `go version`
+- Go 1.25 or later — verify with `go version`
 - [Visual Studio Code](https://code.visualstudio.com) with the
   [GitHub Copilot](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot)
   extension enabled and signed in
