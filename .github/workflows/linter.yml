@@ -117,9 +117,8 @@ jobs:
           title-template: "super-linter GitHub action has failed"
           label-name: super-linter-issue
           body-template: |
-            The linter step has failed. Please check for new major versions and update manually.
+            The super-linter step has failed.
 
             Please check the [logs](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}) for more details.
 
-            ## AI Analysis of Linter Failures
             ${{ steps.get-analysis-output.outputs.response }}
